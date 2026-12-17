@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quản lý key AULA F75</title>
+<style>
+:root{--bg:#0b0c0f;--panel:#16181e;--panel2:#1d2027;--line:#262a33;--text:#e9ecf2;--muted:#8a93a5;--accent:#f5a623;--ok:#3ddc84;--bad:#ff5c5c;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 14px 80px}
+h1{font-size:18px;margin:6px 0 2px;letter-spacing:.5px}
+h2{font-size:15px;margin:0 0 12px}
+p.sub{margin:0 0 18px;color:var(--muted);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:10px;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:6px;font:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--accent);background:transparent;color:var(--accent);padding:9px 14px;font-weight:600}
+button:active{background:var(--accent);color:#000}
+button.solid{background:var(--accent);color:#000;width:100%;margin-top:14px;padding:11px}
+button.small{padding:5px 10px;font-size:12px;border-color:var(--line);color:var(--text);font-weight:500}
+button.small.danger{color:var(--bad);border-color:#5a2a2a}
+button:disabled{opacity:.5;cursor:default}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.msg{min-height:18px;margin-top:10px;font-size:13px}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+textarea{width:100%;min-height:110px;margin-top:10px;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--text);font:13px/1.6 ui-monospace,Menlo,Consolas,monospace}
+.tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.tabs button{padding:5px 11px;font-size:12px;border-color:var(--line);color:var(--muted);font-weight:500}
+.tabs button.on{border-color:var(--accent);color:var(--accent)}
+.item{border-top:1px solid var(--line);padding:12px 0}
+.item:first-child{border-top:0}
+.key{font:600 14px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px;word-break:break-all}
+.meta{font-size:12px;color:var(--muted);margin:3px 0 8px}
+.chip{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);margin-left:6px;font-family:system-ui;letter-spacing:0;font-weight:500;vertical-align:1px}
+.chip.free{color:var(--ok);border-color:#1f5a3a}.chip.used{color:var(--accent);border-color:#6a4a12}.chip.bad{color:var(--bad);border-color:#5a2a2a}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.empty{color:var(--muted);text-align:center;padding:22px 0;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Quản lý key AULA F75</h1>
+  <p class="sub">Tạo hàng loạt key, mỗi người một key, thu hồi hoặc gỡ máy bất cứ lúc nào.</p>
+
+  <section class="card" id="login">
+    <h2>Đăng nhập quản trị</h2>
+    <label for="em">Email admin</label>
+    <input id="em" type="email" autocomplete="username" inputmode="email">
+    <label for="pw">Mật khẩu</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <button class="solid" id="btnLogin">Đăng nhập</button>
+    <div class="msg" id="loginMsg"></div>
+  </section>
+
+  <div id="app" hidden>
+    <div class="bar"><span id="who" class="meta" style="margin:0"></span><button class="small" id="btnLogout">Đăng xuất</button></div>
+
+    <section class="card">
+      <h2>Tạo key mới</h2>
+      <div class="row2">
+        <div><label for="cnt">Số key cần tạo</label><input id="cnt" type="number" min="1" max="50" value="5" inputmode="numeric"></div>
+        <div><label for="max">Số máy mỗi key</label><input id="max" type="number" min="1" max="20" value="1" inputmode="numeric"></div>
+      </div>
+      <div class="row2">
+        <div><label for="days">Hạn dùng (ngày)</label><input id="days" type="number" min="1" placeholder="Để trống = vĩnh viễn" inputmode="numeric"></div>
+        <div><label for="note">Ghi chú</label><input id="note" placeholder="Ví dụ: Tổ A"></div>
+      </div>
+      <button class="solid" id="btnCreate">Tạo key</button>
+      <div class="msg" id="createMsg"></div>
+      <div id="newBox" hidden>
+        <textarea id="newKeys" readonly></textarea>
+        <button class="small" id="btnCopyAll" style="margin-top:8px">Sao chép tất cả</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="bar"><h2 style="margin:0">Danh sách key</h2><button class="small" id="btnReload">Tải lại</button></div>
+      <input id="q" placeholder="Tìm theo key hoặc ghi chú">
+      <div class="tabs" id="tabs">
+        <button data-f="all" class="on">Tất cả</button>
+        <button data-f="free">Chưa dùng</button>
+        <button data-f="used">Đã dùng</button>
+        <button data-f="bad">Khoá / hết hạn</button>
+      </div>
+      <div id="list"><div class="empty">Đang tải…</div></div>
+      <div class="msg" id="listMsg"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const PROJECT = "bekai-53d21";
+const API_KEY = "AIzaSyA1g7E_ixxreS_gaLLOsUpi6GwDQ6_O4xA";
+const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/licenses`;
+const $ = id => document.getElementById(id);
+
+let session = null;   // {idToken, refreshToken, expiresAt, email}
+let keys = [];
+let filter = "all";
+
+function say(el, text, kind) { el.textContent = text || ""; el.className = "msg" + (kind ? " " + kind : ""); }
+
+/* ---------- Đăng nhập ---------- */
+function saveSession() { sessionStorage.setItem("aula_admin", JSON.stringify(session)); }
+
+async function login(email, password) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, returnSecureToken: true })
+  });
+  const j = await r.json();
+  if (!r.ok) {
+    const m = (j.error && j.error.message) || "";
+    if (m.includes("OPERATION_NOT_ALLOWED")) throw new Error("Chưa bật đăng nhập Email/Password trong Firebase Authentication.");
+    if (m.includes("TOO_MANY")) throw new Error("Thử sai quá nhiều lần, đợi vài phút rồi thử lại.");
+    throw new Error("Sai email hoặc mật khẩu.");
+  }
+  session = { idToken: j.idToken, refreshToken: j.refreshToken, expiresAt: Date.now() + (+j.expiresIn) * 1000, email };
+  saveSession();
+}
+
+async function getToken() {
+  if (!session) throw new Error("Chưa đăng nhập");
+  if (Date.now() > session.expiresAt - 60000) {
+    const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${API_KEY}`, {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(session.refreshToken)}`
+    });
+    const j = await r.json();
+    if (!r.ok) { logout(); throw new Error("Phiên đăng nhập hết hạn, hãy đăng nhập lại."); }
+    session.idToken = j.id_token; session.refreshToken = j.refresh_token;
+    session.expiresAt = Date.now() + (+j.expires_in) * 1000;
+    saveSession();
+  }
+  return session.idToken;
+}
+
+function logout() {
+  session = null; sessionStorage.removeItem("aula_admin");
+  $("app").hidden = true; $("login").hidden = false; $("pw").value = "";
+}
+
+/* ---------- Gọi Firestore ---------- */
+async function api(method, url, body) {
+  const t = await getToken();
+  return fetch(url, {
+    method,
+    headers: Object.assign({ Authorization: "Bearer " + t }, body ? { "Content-Type": "application/json" } : {}),
+    body: body ? JSON.stringify(body) : undefined
+  });
+}
+
+async function errOf(r) {
+  let m = "";
+  try { m = (await r.json()).error.message; } catch (e) {}
+  if (r.status === 403) return new Error("Không đủ quyền. Kiểm tra email admin trong Rules của Firestore.");
+  return new Error(m || ("Lỗi máy chủ " + r.status));
+}
+
+const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // bỏ I, O, 0, 1 cho dễ đọc
+function genKey() {
+  const b = new Uint8Array(16); crypto.getRandomValues(b);
+  let s = "";
+  for (let i = 0; i < 16; i++) { if (i && i % 4 === 0) s += "-"; s += ALPHA[b[i] & 31]; }
+  return s;
+}
+
+function parseDoc(d) {
+  const f = d.fields || {};
+  return {
+    id: d.name.split("/").pop(),
+    max: +(f.maxDevices && f.maxDevices.integerValue) || 1,
+    revoked: !!(f.revoked && f.revoked.booleanValue),
+    devices: ((f.devices && f.devices.arrayValue && f.devices.arrayValue.values) || [])
+      .map(v => v.stringValue).filter(s => s && s !== "-"),
+    expires: f.expiresAt ? f.expiresAt.timestampValue : null,
+    note: f.note ? f.note.stringValue : "",
+    created: f.createdAt ? f.createdAt.timestampValue : ""
+  };
+}
+
+async function loadKeys() {
+  let all = [], tok = "";
+  do {
+    const r = await api("GET", `${FS}?pageSize=300${tok ? "&pageToken=" + encodeURIComponent(tok) : ""}`);
+    if (!r.ok) throw await errOf(r);
+    const j = await r.json();
+    (j.documents || []).forEach(d => all.push(parseDoc(d)));
+    tok = j.nextPageToken || "";
+  } while (tok);
+  all.sort((a, b) => (b.created || "").localeCompare(a.created || ""));
+  keys = all;
+}
+
+async function createOne(max, expIso, note) {
+  for (let t = 0; t < 5; t++) {
+    const key = genKey();
+    const fields = {
+      maxDevices: { integerValue: String(max) },
+      revoked: { booleanValue: false },
+      devices: { arrayValue: {} },
+      createdAt: { timestampValue: new Date().toISOString() }
+    };
+    if (expIso) fields.expiresAt = { timestampValue: expIso };
+    if (note) fields.note = { stringValue: note };
+    const r = await api("POST", `${FS}?documentId=${key}`, { fields });
+    if (r.status === 409) continue;      // trùng key, thử key khác
+    if (!r.ok) throw await errOf(r);
+    return key;
+  }
+  throw new Error("Không tạo được key (trùng nhiều lần).");
+}
+
+async function patch(id, mask, fields) {
+  const r = await api("PATCH", `${FS}/${id}?updateMask.fieldPaths=${mask}`, { fields });
+  if (!r.ok) throw await errOf(r);
+}
+
+/* ---------- Giao diện danh sách ---------- */
+function statusOf(k) {
+  if (k.revoked) return ["bad", "Đã khoá"];
+  if (k.expires && new Date(k.expires) < new Date()) return ["bad", "Hết hạn"];
+  if (k.devices.length === 0) return ["free", "Chưa dùng"];
+  return ["used", `Đã dùng ${k.devices.length}/${k.max}`];
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+  const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t);
+  t.select(); document.execCommand("copy"); t.remove(); return Promise.resolve();
+}
+
+function btn(label, cls, fn) {
+  const b = document.createElement("button");
+  b.className = "small " + (cls || ""); b.textContent = label;
+  b.onclick = async () => {
+    b.disabled = true;
+    try { await fn(); } catch (e) { say($("listMsg"), e.message, "err"); }
+    b.disabled = false;
+  };
+  return b;
+}
+
+function render() {
+  const q = $("q").value.trim().toUpperCase();
+  const box = $("list"); box.textContent = "";
+  const rows = keys.filter(k => {
+    const [kind] = statusOf(k);
+    if (filter === "free" && kind !== "free") return false;
+    if (filter === "used" && kind !== "used") return false;
+    if (filter === "bad" && kind !== "bad") return false;
+    return !q || k.id.includes(q) || k.note.toUpperCase().includes(q);
+  });
+  if (!rows.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "Không có key nào."; box.appendChild(e); return; }
+
+  rows.forEach(k => {
+    const [kind, label] = statusOf(k);
+    const item = document.createElement("div"); item.className = "item";
+
+    const top = document.createElement("div"); top.className = "key"; top.textContent = k.id;
+    const chip = document.createElement("span"); chip.className = "chip " + kind; chip.textContent = label;
+    top.appendChild(chip); item.appendChild(top);
+
+    const meta = document.createElement("div"); meta.className = "meta";
+    const parts = [];
+    if (k.note) parts.push(k.note);
+    parts.push(k.expires ? "Hạn " + new Date(k.expires).toLocaleDateString("vi-VN") : "Vĩnh viễn");
+    if (k.devices.length) parts.push("Máy: " + k.devices.map(d => d.slice(0, 6)).join(", "));
+    meta.textContent = parts.join("  |  "); item.appendChild(meta);
+
+    const acts = document.createElement("div"); acts.className = "acts";
+    acts.appendChild(btn("Sao chép", "", async () => { await copyText(k.id); say($("listMsg"), "Đã sao chép " + k.id, "ok"); }));
+    if (k.devices.length) acts.appendChild(btn("Gỡ máy", "", async () => {
+      if (!confirm("Gỡ toàn bộ máy khỏi key này? Máy cũ sẽ mất quyền, key dùng lại được cho máy khác.")) return;
+      await patch(k.id, "devices", { devices: { arrayValue: {} } }); await refresh("Đã gỡ máy khỏi key.");
+    }));
+    acts.appendChild(btn(k.revoked ? "Mở khoá" : "Khoá", "", async () => {
+      await patch(k.id, "revoked", { revoked: { booleanValue: !k.revoked } }); await refresh(k.revoked ? "Đã mở khoá." : "Đã khoá key.");
+    }));
+    acts.appendChild(btn("Xoá", "danger", async () => {
+      if (!confirm("Xoá hẳn key " + k.id + "?")) return;
+      const r = await api("DELETE", `${FS}/${k.id}`); if (!r.ok) throw await errOf(r);
+      await refresh("Đã xoá key.");
+    }));
+    item.appendChild(acts); box.appendChild(item);
+  });
+}
+
+async function refresh(okMsg) {
+  await loadKeys(); render();
+  say($("listMsg"), okMsg || "", okMsg ? "ok" : "");
+}
+
+/* ---------- Sự kiện ---------- */
+async function enter() {
+  $("login").hidden = true; $("app").hidden = false; $("who").textContent = session.email;
+  try { await refresh(); } catch (e) { say($("listMsg"), e.message, "err"); $("list").textContent = ""; }
+}
+
+$("btnLogin").onclick = async () => {
+  const email = $("em").value.trim(), pw = $("pw").value;
+  if (!email || !pw) return say($("loginMsg"), "Nhập email và mật khẩu.", "err");
+  $("btnLogin").disabled = true; say($("loginMsg"), "Đang đăng nhập…");
+  try { await login(email, pw); localStorage.setItem("aula_admin_email", email); say($("loginMsg"), ""); await enter(); }
+  catch (e) { say($("loginMsg"), e.message, "err"); }
+  $("btnLogin").disabled = false;
+};
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("btnLogin").click(); });
+$("btnLogout").onclick = logout;
+$("btnReload").onclick = async () => { try { await refresh(); } catch (e) { say($("listMsg"), e.message, "err"); } };
+$("q").oninput = render;
+$("tabs").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  filter = b.dataset.f;
+  [...$("tabs").children].forEach(x => x.classList.toggle("on", x === b)); render();
+};
+
+$("btnCreate").onclick = async () => {
+  const n = Math.max(1, Math.min(50, parseInt($("cnt").value) || 1));
+  const max = Math.max(1, Math.min(20, parseInt($("max").value) || 1));
+  const days = parseInt($("days").value);
+  const note = $("note").value.trim();
+  const expIso = days > 0 ? new Date(Date.now() + days * 864e5).toISOString() : null;
+  $("btnCreate").disabled = true; $("newBox").hidden = true;
+  const made = [];
+  try {
+    for (let i = 1; i <= n; i++) {
+      say($("createMsg"), `Đang tạo ${i}/${n}…`);
+      const label = note ? (n > 1 ? `${note} #${i}` : note) : "";
+      made.push(await createOne(max, expIso, label));
+    }
+    say($("createMsg"), `Đã tạo ${made.length} key.`, "ok");
+  } catch (e) {
+    say($("createMsg"), (made.length ? `Mới tạo được ${made.length}/${n}. ` : "") + e.message, "err");
+  }
+  if (made.length) { $("newKeys").value = made.join("\n"); $("newBox").hidden = false; try { await refresh(); } catch (e) {} }
+  $("btnCreate").disabled = false;
+};
+$("btnCopyAll").onclick = async () => { await copyText($("newKeys").value); say($("createMsg"), "Đã sao chép toàn bộ key.", "ok"); };
+
+/* ---------- Khởi động ---------- */
+$("em").value = localStorage.getItem("aula_admin_email") || "";
+try {
+  const s = JSON.parse(sessionStorage.getItem("aula_admin") || "null");
+  if (s && s.refreshToken) { session = s; enter(); }
+} catch (e) {}
+</script>
+</body>
+</html>
