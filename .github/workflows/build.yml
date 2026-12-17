@@ -1,0 +1,88 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Giai nen va dung project
+        run: |
+          set -e
+          mkdir -p _src
+          find . -maxdepth 1 -name '*.zip' -exec unzip -q -o {} -d _src \;
+          B=_build
+          rm -rf $B
+          mkdir -p $B/app/src/main/kotlin $B/app/src/main/assets $B/app/src/main/res
+
+          find _src -name '*.kt' -not -path '*/tests/*' -exec cp {} $B/app/src/main/kotlin/ \;
+          ls $B/app/src/main/kotlin
+
+          M=$(find _src -name AndroidManifest.xml | head -1)
+          cp "$M" $B/app/src/main/AndroidManifest.xml
+          sed -i 's/ package="[^"]*"//' $B/app/src/main/AndroidManifest.xml
+
+          I=$(find _src -name index.html | head -1)
+          cp -r "$(dirname "$I")"/. $B/app/src/main/assets/
+
+          D=$(find _src -name device_filter.xml | head -1)
+          cp -r "$(dirname "$(dirname "$D")")"/. $B/app/src/main/res/
+
+          cat > $B/settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = 'AulaF75'
+          include ':app'
+          EOF
+
+          cat > $B/build.gradle <<'EOF'
+          plugins {
+            id 'com.android.application' version '8.5.2' apply false
+            id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+          }
+          EOF
+
+          cat > $B/app/build.gradle <<'EOF'
+          plugins {
+            id 'com.android.application'
+            id 'org.jetbrains.kotlin.android'
+          }
+          android {
+            namespace 'com.example.aulaf75driver'
+            compileSdk 34
+            defaultConfig {
+              applicationId 'com.example.aulaf75driver'
+              minSdk 21
+              targetSdk 33
+              versionCode 1
+              versionName '1.0'
+            }
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+            kotlinOptions { jvmTarget = '17' }
+            lint { abortOnError false }
+          }
+          EOF
+
+      - name: Build
+        working-directory: _build
+        run: gradle :app:assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AulaF75-APK
+          path: _build/app/build/outputs/apk/debug/app-debug.apk
